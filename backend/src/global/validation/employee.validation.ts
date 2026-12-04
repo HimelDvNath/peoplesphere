@@ -146,3 +146,105 @@ export const updateEmployeeAddressSchema = z
 export type UpdateEmployeeAddressInput = z.infer<
   typeof updateEmployeeAddressSchema
 >;
+export const createEmployeeDocumentSchema = z.object({
+  document_type: z.enum([
+    "NID",
+    "PASSPORT",
+    "CV",
+    "CERTIFICATE",
+    "OTHER",
+  ]),
+  document_number: z.string().trim().max(100).nullable().optional(),
+  file_url: z.string().trim().url("Invalid document URL"),
+  expiry_date: z.string().date().nullable().optional(),
+});
+
+export type CreateEmployeeDocumentInput = z.infer<
+  typeof createEmployeeDocumentSchema
+>;
+
+export const updateEmployeeDocumentSchema = z
+  .object({
+    document_type: z.enum([
+      "NID",
+      "PASSPORT",
+      "CV",
+      "CERTIFICATE",
+      "OTHER",
+    ]).optional(),
+    document_number: z.string().trim().max(100).nullable().optional(),
+    file_url: z.string().trim().url().optional(),
+    expiry_date: z.string().date().nullable().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field is required",
+  });
+
+export type UpdateEmployeeDocumentInput = z.infer<
+  typeof updateEmployeeDocumentSchema
+>;
+
+export const createEmployeeEducationSchema = z.object({
+  degree: z.string().trim().min(1).max(150),
+  institution: z.string().trim().min(1).max(200),
+  subject: z.string().trim().max(150).nullable().optional(),
+  passing_year: z.number().int().min(1900).max(2100).nullable().optional(),
+  result: z.string().trim().max(100).nullable().optional(),
+});
+
+export type CreateEmployeeEducationInput = z.infer<
+  typeof createEmployeeEducationSchema
+>;
+
+export const updateEmployeeEducationSchema = z
+  .object({
+    degree: z.string().trim().min(1).max(150).optional(),
+    institution: z.string().trim().min(1).max(200).optional(),
+    subject: z.string().trim().max(150).nullable().optional(),
+    passing_year: z.number().int().min(1900).max(2100).nullable().optional(),
+    result: z.string().trim().max(100).nullable().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field is required",
+  });
+
+export type UpdateEmployeeEducationInput = z.infer<
+  typeof updateEmployeeEducationSchema
+>;
+
+export const createEmployeeExperienceSchema = z
+  .object({
+    company_name: z.string().trim().min(1).max(200),
+    designation: z.string().trim().min(1).max(150),
+    start_date: z.string().date(),
+    end_date: z.string().date().nullable().optional(),
+    responsibilities: z.string().trim().nullable().optional(),
+  })
+  .refine(
+    (data) =>
+      !data.end_date || data.end_date >= data.start_date,
+    {
+      message: "End date cannot be before start date",
+      path: ["end_date"],
+    }
+  );
+
+export type CreateEmployeeExperienceInput = z.infer<
+  typeof createEmployeeExperienceSchema
+>;
+
+export const updateEmployeeExperienceSchema = z
+  .object({
+    company_name: z.string().trim().min(1).max(200).optional(),
+    designation: z.string().trim().min(1).max(150).optional(),
+    start_date: z.string().date().optional(),
+    end_date: z.string().date().nullable().optional(),
+    responsibilities: z.string().trim().nullable().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field is required",
+  });
+
+export type UpdateEmployeeExperienceInput = z.infer<
+  typeof updateEmployeeExperienceSchema
+>;

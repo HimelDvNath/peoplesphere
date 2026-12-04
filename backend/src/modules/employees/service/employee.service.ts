@@ -13,6 +13,21 @@ import {
   createEmployeeAddress as createAddressRepository,
   updateEmployeeAddress as updateAddressRepository,
   deleteEmployeeAddress as deleteAddressRepository,
+  findEmployeeDocuments,
+  findEmployeeDocumentById,
+  createEmployeeDocument as createDocumentRepository,
+  updateEmployeeDocument as updateDocumentRepository,
+  deleteEmployeeDocument as deleteDocumentRepository,
+  findEmployeeEducations,
+  findEmployeeEducationById,
+  createEmployeeEducation as createEducationRepository,
+  updateEmployeeEducation as updateEducationRepository,
+  deleteEmployeeEducation as deleteEducationRepository,
+  findEmployeeExperiences,
+  findEmployeeExperienceById,
+  createEmployeeExperience as createExperienceRepository,
+  updateEmployeeExperience as updateExperienceRepository,
+  deleteEmployeeExperience as deleteExperienceRepository,
   type EmployeeFilters,
 } from "../repository/employee.repository.js";
 
@@ -23,6 +38,12 @@ import type {
   UpdateEmploymentStatusInput,
   CreateEmployeeAddressInput,
   UpdateEmployeeAddressInput,
+  CreateEmployeeDocumentInput,
+  UpdateEmployeeDocumentInput,
+  CreateEmployeeEducationInput,
+  UpdateEmployeeEducationInput,
+  CreateEmployeeExperienceInput,
+  UpdateEmployeeExperienceInput,
 } from "../../../global/validation/employee.validation.js";
 
 export class EmployeeNotFoundError extends Error {
@@ -235,4 +256,201 @@ export const removeEmployeeAddress = async (
   if (!deleted) {
     throw new EmployeeAddressNotFoundError();
   }
+};
+
+
+export class EmployeeDocumentNotFoundError extends Error {
+  public readonly statusCode = 404;
+
+  constructor() {
+    super("Employee document not found");
+    this.name = "EmployeeDocumentNotFoundError";
+  }
+}
+
+export const getEmployeeDocuments = async (employeeId: string) => {
+  await getEmployeeById(employeeId);
+  return findEmployeeDocuments(employeeId);
+};
+
+export const getEmployeeDocument = async (
+  employeeId: string,
+  documentId: string
+) => {
+  await getEmployeeById(employeeId);
+
+  const document = await findEmployeeDocumentById(
+    employeeId,
+    documentId
+  );
+
+  if (!document) throw new EmployeeDocumentNotFoundError();
+
+  return document;
+};
+
+export const addEmployeeDocument = async (
+  employeeId: string,
+  data: CreateEmployeeDocumentInput
+) => {
+  await getEmployeeById(employeeId);
+  return createDocumentRepository(employeeId, data);
+};
+
+export const editEmployeeDocument = async (
+  employeeId: string,
+  documentId: string,
+  data: UpdateEmployeeDocumentInput
+) => {
+  const document = await updateDocumentRepository(
+    employeeId,
+    documentId,
+    data
+  );
+
+  if (!document) throw new EmployeeDocumentNotFoundError();
+
+  return document;
+};
+
+export const removeEmployeeDocument = async (
+  employeeId: string,
+  documentId: string
+) => {
+  const deleted = await deleteDocumentRepository(
+    employeeId,
+    documentId
+  );
+
+  if (!deleted) throw new EmployeeDocumentNotFoundError();
+};
+export class EmployeeEducationNotFoundError extends Error {
+  public readonly statusCode = 404;
+
+  constructor() {
+    super("Employee education record not found");
+    this.name = "EmployeeEducationNotFoundError";
+  }
+}
+
+export const getEmployeeEducations = async (employeeId: string) => {
+  await getEmployeeById(employeeId);
+  return findEmployeeEducations(employeeId);
+};
+
+export const getEmployeeEducation = async (
+  employeeId: string,
+  educationId: string
+) => {
+  await getEmployeeById(employeeId);
+
+  const education = await findEmployeeEducationById(
+    employeeId,
+    educationId
+  );
+
+  if (!education) throw new EmployeeEducationNotFoundError();
+
+  return education;
+};
+
+export const addEmployeeEducation = async (
+  employeeId: string,
+  data: CreateEmployeeEducationInput
+) => {
+  await getEmployeeById(employeeId);
+  return createEducationRepository(employeeId, data);
+};
+
+export const editEmployeeEducation = async (
+  employeeId: string,
+  educationId: string,
+  data: UpdateEmployeeEducationInput
+) => {
+  const education = await updateEducationRepository(
+    employeeId,
+    educationId,
+    data
+  );
+
+  if (!education) throw new EmployeeEducationNotFoundError();
+
+  return education;
+};
+
+export const removeEmployeeEducation = async (
+  employeeId: string,
+  educationId: string
+) => {
+  const deleted = await deleteEducationRepository(
+    employeeId,
+    educationId
+  );
+
+  if (!deleted) throw new EmployeeEducationNotFoundError();
+};
+export class EmployeeExperienceNotFoundError extends Error {
+  public readonly statusCode = 404;
+
+  constructor() {
+    super("Employee experience record not found");
+    this.name = "EmployeeExperienceNotFoundError";
+  }
+}
+
+export const getEmployeeExperiences = async (employeeId: string) => {
+  await getEmployeeById(employeeId);
+  return findEmployeeExperiences(employeeId);
+};
+
+export const getEmployeeExperience = async (
+  employeeId: string,
+  experienceId: string
+) => {
+  await getEmployeeById(employeeId);
+
+  const experience = await findEmployeeExperienceById(
+    employeeId,
+    experienceId
+  );
+
+  if (!experience) throw new EmployeeExperienceNotFoundError();
+
+  return experience;
+};
+
+export const addEmployeeExperience = async (
+  employeeId: string,
+  data: CreateEmployeeExperienceInput
+) => {
+  await getEmployeeById(employeeId);
+  return createExperienceRepository(employeeId, data);
+};
+
+export const editEmployeeExperience = async (
+  employeeId: string,
+  experienceId: string,
+  data: UpdateEmployeeExperienceInput
+) => {
+  const experience = await updateExperienceRepository(
+    employeeId,
+    experienceId,
+    data
+  );
+
+  if (!experience) throw new EmployeeExperienceNotFoundError();
+
+  return experience;
+};
+
+export const removeEmployeeExperience = async (
+  employeeId: string,
+  experienceId: string
+) => {
+  const deleted = await deleteExperienceRepository(
+  employeeId,
+  experienceId
+);
+
+  if (!deleted) throw new EmployeeExperienceNotFoundError();
 };

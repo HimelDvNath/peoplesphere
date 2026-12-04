@@ -7,6 +7,12 @@ import type {
   UpdateEmploymentStatusInput,
   CreateEmployeeAddressInput,
   UpdateEmployeeAddressInput,
+  CreateEmployeeDocumentInput,
+  UpdateEmployeeDocumentInput,
+  CreateEmployeeEducationInput,
+  UpdateEmployeeEducationInput,
+  CreateEmployeeExperienceInput,
+  UpdateEmployeeExperienceInput,
 } from "../../../global/validation/employee.validation.js";
 export interface EmployeeRecord {
   id: string;
@@ -560,6 +566,278 @@ export const deleteEmployeeAddress = async (
     employeeId,
     addressId,
   ]);
+
+  return result.rowCount === 1;
+};
+
+export const findEmployeeDocuments = async (employeeId: string) => {
+  const result = await pool.query(
+    `SELECT *
+     FROM employee_documents
+     WHERE employee_id = $1
+     ORDER BY created_at DESC`,
+    [employeeId]
+  );
+
+  return result.rows;
+};
+
+export const findEmployeeDocumentById = async (
+  employeeId: string,
+  documentId: string
+) => {
+  const result = await pool.query(
+    `SELECT *
+     FROM employee_documents
+     WHERE employee_id = $1 AND id = $2
+     LIMIT 1`,
+    [employeeId, documentId]
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const createEmployeeDocument = async (
+  employeeId: string,
+  data: CreateEmployeeDocumentInput
+) => {
+  const result = await pool.query(
+    `INSERT INTO employee_documents (
+       employee_id,
+       document_type,
+       document_number,
+       file_url,
+       expiry_date
+     )
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING *`,
+    [
+      employeeId,
+      data.document_type,
+      data.document_number ?? null,
+      data.file_url,
+      data.expiry_date ?? null,
+    ]
+  );
+
+  return result.rows[0];
+};
+
+export const updateEmployeeDocument = async (
+  employeeId: string,
+  documentId: string,
+  data: UpdateEmployeeDocumentInput
+) => {
+  const fields = Object.keys(data) as (keyof UpdateEmployeeDocumentInput)[];
+  const values = fields.map((field) => data[field]);
+
+  const setClause = fields
+    .map((field, index) => `${field} = $${index + 1}`)
+    .join(", ");
+
+  const result = await pool.query(
+    `UPDATE employee_documents
+     SET ${setClause}, updated_at = NOW()
+     WHERE employee_id = $${values.length + 1}
+       AND id = $${values.length + 2}
+     RETURNING *`,
+    [...values, employeeId, documentId]
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const deleteEmployeeDocument = async (
+  employeeId: string,
+  documentId: string
+): Promise<boolean> => {
+  const result = await pool.query(
+    `DELETE FROM employee_documents
+     WHERE employee_id = $1 AND id = $2
+     RETURNING id`,
+    [employeeId, documentId]
+  );
+
+  return result.rowCount === 1;
+};
+
+export const findEmployeeEducations = async (employeeId: string) => {
+  const result = await pool.query(
+    `SELECT *
+     FROM employee_education
+     WHERE employee_id = $1
+     ORDER BY passing_year DESC NULLS LAST, created_at DESC`,
+    [employeeId]
+  );
+
+  return result.rows;
+};
+
+export const findEmployeeEducationById = async (
+  employeeId: string,
+  educationId: string
+) => {
+  const result = await pool.query(
+    `SELECT *
+     FROM employee_education
+     WHERE employee_id = $1 AND id = $2
+     LIMIT 1`,
+    [employeeId, educationId]
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const createEmployeeEducation = async (
+  employeeId: string,
+  data: CreateEmployeeEducationInput
+) => {
+  const result = await pool.query(
+    `INSERT INTO employee_education (
+       employee_id, degree, institution, subject, passing_year, result
+     )
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING *`,
+    [
+      employeeId,
+      data.degree,
+      data.institution,
+      data.subject ?? null,
+      data.passing_year ?? null,
+      data.result ?? null,
+    ]
+  );
+
+  return result.rows[0];
+};
+
+export const updateEmployeeEducation = async (
+  employeeId: string,
+  educationId: string,
+  data: UpdateEmployeeEducationInput
+) => {
+  const fields = Object.keys(data) as (keyof UpdateEmployeeEducationInput)[];
+  const values = fields.map((field) => data[field]);
+
+  const setClause = fields
+    .map((field, index) => `${field} = $${index + 1}`)
+    .join(", ");
+
+  const result = await pool.query(
+    `UPDATE employee_education
+     SET ${setClause}, updated_at = NOW()
+     WHERE employee_id = $${values.length + 1}
+       AND id = $${values.length + 2}
+     RETURNING *`,
+    [...values, employeeId, educationId]
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const deleteEmployeeEducation = async (
+  employeeId: string,
+  educationId: string
+): Promise<boolean> => {
+  const result = await pool.query(
+    `DELETE FROM employee_education
+     WHERE employee_id = $1 AND id = $2
+     RETURNING id`,
+    [employeeId, educationId]
+  );
+
+  return result.rowCount === 1;
+};
+
+export const findEmployeeExperiences = async (employeeId: string) => {
+  const result = await pool.query(
+    `SELECT *
+     FROM employee_experiences
+     WHERE employee_id = $1
+     ORDER BY start_date DESC, created_at DESC`,
+    [employeeId]
+  );
+
+  return result.rows;
+};
+
+export const findEmployeeExperienceById = async (
+  employeeId: string,
+  experienceId: string
+) => {
+  const result = await pool.query(
+    `SELECT *
+     FROM employee_experiences
+     WHERE employee_id = $1 AND id = $2
+     LIMIT 1`,
+    [employeeId, experienceId]
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const createEmployeeExperience = async (
+  employeeId: string,
+  data: CreateEmployeeExperienceInput
+) => {
+  const result = await pool.query(
+    `INSERT INTO employee_experiences (
+       employee_id,
+       company_name,
+       designation,
+       start_date,
+       end_date,
+       responsibilities
+     )
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING *`,
+    [
+      employeeId,
+      data.company_name,
+      data.designation,
+      data.start_date,
+      data.end_date ?? null,
+      data.responsibilities ?? null,
+    ]
+  );
+
+  return result.rows[0];
+};
+
+export const updateEmployeeExperience = async (
+  employeeId: string,
+  experienceId: string,
+  data: UpdateEmployeeExperienceInput
+) => {
+  const fields = Object.keys(data) as (keyof UpdateEmployeeExperienceInput)[];
+  const values = fields.map((field) => data[field]);
+
+  const setClause = fields
+    .map((field, index) => `${field} = $${index + 1}`)
+    .join(", ");
+
+  const result = await pool.query(
+    `UPDATE employee_experiences
+     SET ${setClause}, updated_at = NOW()
+     WHERE employee_id = $${values.length + 1}
+       AND id = $${values.length + 2}
+     RETURNING *`,
+    [...values, employeeId, experienceId]
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const deleteEmployeeExperience = async (
+  employeeId: string,
+  experienceId: string
+): Promise<boolean> => {
+  const result = await pool.query(
+    `DELETE FROM employee_experiences
+     WHERE employee_id = $1 AND id = $2
+     RETURNING id`,
+    [employeeId, experienceId]
+  );
 
   return result.rowCount === 1;
 };

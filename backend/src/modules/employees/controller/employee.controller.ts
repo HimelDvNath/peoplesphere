@@ -13,6 +13,21 @@ import {
   addEmployeeAddress,
   editEmployeeAddress,
   removeEmployeeAddress,
+  getEmployeeDocuments,
+  getEmployeeDocument,
+  addEmployeeDocument,
+  editEmployeeDocument,
+  removeEmployeeDocument,
+  getEmployeeEducations,
+  getEmployeeEducation,
+  addEmployeeEducation,
+  editEmployeeEducation,
+  removeEmployeeEducation,
+  getEmployeeExperiences,
+  getEmployeeExperience,
+  addEmployeeExperience,
+  editEmployeeExperience,
+  removeEmployeeExperience,
 } from "../service/employee.service.js";
 
 import {
@@ -22,6 +37,12 @@ import {
   updateEmploymentStatusSchema,
   createEmployeeAddressSchema,
   updateEmployeeAddressSchema,
+  createEmployeeDocumentSchema,
+  updateEmployeeDocumentSchema,
+  createEmployeeEducationSchema,
+  updateEmployeeEducationSchema,
+  createEmployeeExperienceSchema,
+  updateEmployeeExperienceSchema,
 } from "../../../global/validation/employee.validation.js";
 
 const UUID_REGEX =
@@ -532,5 +553,410 @@ export const deleteEmployeeAddressController: RequestHandler =
     res.status(200).json({
       success: true,
       message: "Employee address deleted successfully",
+    });
+  };
+  export const getEmployeeDocumentsController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+
+    if (typeof id !== "string" || !UUID_REGEX.test(id)) {
+      res.status(400).json({ success: false, message: "Invalid employee ID" });
+      return;
+    }
+
+    const documents = await getEmployeeDocuments(id);
+
+    res.status(200).json({
+      success: true,
+      message: "Employee documents retrieved successfully",
+      data: documents,
+    });
+  };
+
+export const getEmployeeDocumentController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+    const documentId = req.params.documentId;
+
+    if (
+      typeof id !== "string" || !UUID_REGEX.test(id) ||
+      typeof documentId !== "string" || !UUID_REGEX.test(documentId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee or document ID",
+      });
+      return;
+    }
+
+    const document = await getEmployeeDocument(id, documentId);
+
+    res.status(200).json({
+      success: true,
+      message: "Employee document retrieved successfully",
+      data: document,
+    });
+  };
+
+export const createEmployeeDocumentController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+
+    if (typeof id !== "string" || !UUID_REGEX.test(id)) {
+      res.status(400).json({ success: false, message: "Invalid employee ID" });
+      return;
+    }
+
+    const validation = createEmployeeDocumentSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: validation.error.issues,
+      });
+      return;
+    }
+
+    const document = await addEmployeeDocument(id, validation.data);
+
+    res.status(201).json({
+      success: true,
+      message: "Employee document created successfully",
+      data: document,
+    });
+  };
+
+export const updateEmployeeDocumentController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+    const documentId = req.params.documentId;
+
+    if (
+      typeof id !== "string" || !UUID_REGEX.test(id) ||
+      typeof documentId !== "string" || !UUID_REGEX.test(documentId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee or document ID",
+      });
+      return;
+    }
+
+    const validation = updateEmployeeDocumentSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: validation.error.issues,
+      });
+      return;
+    }
+
+    const document = await editEmployeeDocument(
+      id,
+      documentId,
+      validation.data
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Employee document updated successfully",
+      data: document,
+    });
+  };
+
+export const deleteEmployeeDocumentController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+    const documentId = req.params.documentId;
+
+    if (
+      typeof id !== "string" || !UUID_REGEX.test(id) ||
+      typeof documentId !== "string" || !UUID_REGEX.test(documentId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee or document ID",
+      });
+      return;
+    }
+
+    await removeEmployeeDocument(id, documentId);
+
+    res.status(200).json({
+      success: true,
+      message: "Employee document deleted successfully",
+    });
+  };
+  export const getEmployeeEducationsController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+
+    if (typeof id !== "string" || !UUID_REGEX.test(id)) {
+      res.status(400).json({ success: false, message: "Invalid employee ID" });
+      return;
+    }
+
+    const education = await getEmployeeEducations(id);
+
+    res.status(200).json({
+      success: true,
+      message: "Employee education records retrieved successfully",
+      data: education,
+    });
+  };
+
+export const getEmployeeEducationController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+    const educationId = req.params.educationId;
+
+    if (
+      typeof id !== "string" || !UUID_REGEX.test(id) ||
+      typeof educationId !== "string" || !UUID_REGEX.test(educationId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee or education ID",
+      });
+      return;
+    }
+
+    const education = await getEmployeeEducation(id, educationId);
+
+    res.status(200).json({
+      success: true,
+      message: "Employee education retrieved successfully",
+      data: education,
+    });
+  };
+
+export const createEmployeeEducationController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+
+    if (typeof id !== "string" || !UUID_REGEX.test(id)) {
+      res.status(400).json({ success: false, message: "Invalid employee ID" });
+      return;
+    }
+
+    const validation = createEmployeeEducationSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: validation.error.issues,
+      });
+      return;
+    }
+
+    const education = await addEmployeeEducation(id, validation.data);
+
+    res.status(201).json({
+      success: true,
+      message: "Employee education created successfully",
+      data: education,
+    });
+  };
+
+export const updateEmployeeEducationController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+    const educationId = req.params.educationId;
+
+    if (
+      typeof id !== "string" || !UUID_REGEX.test(id) ||
+      typeof educationId !== "string" || !UUID_REGEX.test(educationId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee or education ID",
+      });
+      return;
+    }
+
+    const validation = updateEmployeeEducationSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: validation.error.issues,
+      });
+      return;
+    }
+
+    const education = await editEmployeeEducation(
+      id,
+      educationId,
+      validation.data
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Employee education updated successfully",
+      data: education,
+    });
+  };
+
+export const deleteEmployeeEducationController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+    const educationId = req.params.educationId;
+
+    if (
+      typeof id !== "string" || !UUID_REGEX.test(id) ||
+      typeof educationId !== "string" || !UUID_REGEX.test(educationId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee or education ID",
+      });
+      return;
+    }
+
+    await removeEmployeeEducation(id, educationId);
+
+    res.status(200).json({
+      success: true,
+      message: "Employee education deleted successfully",
+    });
+  };
+  export const getEmployeeExperiencesController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+
+    if (typeof id !== "string" || !UUID_REGEX.test(id)) {
+      res.status(400).json({ success: false, message: "Invalid employee ID" });
+      return;
+    }
+
+    const experiences = await getEmployeeExperiences(id);
+
+    res.status(200).json({
+      success: true,
+      message: "Employee experiences retrieved successfully",
+      data: experiences,
+    });
+  };
+
+export const getEmployeeExperienceController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+    const experienceId = req.params.experienceId;
+
+    if (
+      typeof id !== "string" || !UUID_REGEX.test(id) ||
+      typeof experienceId !== "string" || !UUID_REGEX.test(experienceId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee or experience ID",
+      });
+      return;
+    }
+
+    const experience = await getEmployeeExperience(id, experienceId);
+
+    res.status(200).json({
+      success: true,
+      message: "Employee experience retrieved successfully",
+      data: experience,
+    });
+  };
+
+export const createEmployeeExperienceController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+
+    if (typeof id !== "string" || !UUID_REGEX.test(id)) {
+      res.status(400).json({ success: false, message: "Invalid employee ID" });
+      return;
+    }
+
+    const validation = createEmployeeExperienceSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: validation.error.issues,
+      });
+      return;
+    }
+
+    const experience = await addEmployeeExperience(id, validation.data);
+
+    res.status(201).json({
+      success: true,
+      message: "Employee experience created successfully",
+      data: experience,
+    });
+  };
+
+export const updateEmployeeExperienceController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+    const experienceId = req.params.experienceId;
+
+    if (
+      typeof id !== "string" || !UUID_REGEX.test(id) ||
+      typeof experienceId !== "string" || !UUID_REGEX.test(experienceId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee or experience ID",
+      });
+      return;
+    }
+
+    const validation = updateEmployeeExperienceSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: validation.error.issues,
+      });
+      return;
+    }
+
+    const experience = await editEmployeeExperience(
+      id,
+      experienceId,
+      validation.data
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Employee experience updated successfully",
+      data: experience,
+    });
+  };
+
+export const deleteEmployeeExperienceController: RequestHandler =
+  async (req, res) => {
+    const id = req.params.id;
+    const experienceId = req.params.experienceId;
+
+    if (
+      typeof id !== "string" || !UUID_REGEX.test(id) ||
+      typeof experienceId !== "string" || !UUID_REGEX.test(experienceId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee or experience ID",
+      });
+      return;
+    }
+
+    await removeEmployeeExperience(id, experienceId);
+
+    res.status(200).json({
+      success: true,
+      message: "Employee experience deleted successfully",
     });
   };

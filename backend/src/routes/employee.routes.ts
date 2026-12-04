@@ -14,6 +14,21 @@ import {
   createEmployeeAddressController,
   updateEmployeeAddressController,
   deleteEmployeeAddressController,
+  getEmployeeDocumentsController,
+  getEmployeeDocumentController,
+  createEmployeeDocumentController,
+  updateEmployeeDocumentController,
+  deleteEmployeeDocumentController,
+  getEmployeeEducationsController,
+  getEmployeeEducationController,
+  createEmployeeEducationController,
+  updateEmployeeEducationController,
+  deleteEmployeeEducationController,
+  getEmployeeExperiencesController,
+  getEmployeeExperienceController,
+  createEmployeeExperienceController,
+  updateEmployeeExperienceController,
+  deleteEmployeeExperienceController,
 } from "../modules/employees/controller/employee.controller.js";
 
 const router = Router();
@@ -64,6 +79,61 @@ router.patch(
 router.delete(
   "/:id/addresses/:addressId",
   deleteEmployeeAddressController
+);
+
+router.get("/:id/documents", getEmployeeDocumentsController);
+
+router.post("/:id/documents", createEmployeeDocumentController);
+
+router.get(
+  "/:id/documents/:documentId",
+  getEmployeeDocumentController
+);
+
+router.patch(
+  "/:id/documents/:documentId",
+  updateEmployeeDocumentController
+);
+
+router.delete(
+  "/:id/documents/:documentId",
+  deleteEmployeeDocumentController
+);
+router.get("/:id/education", getEmployeeEducationsController);
+
+router.post("/:id/education", createEmployeeEducationController);
+
+router.get(
+  "/:id/education/:educationId",
+  getEmployeeEducationController
+);
+
+router.patch(
+  "/:id/education/:educationId",
+  updateEmployeeEducationController
+);
+
+router.delete(
+  "/:id/education/:educationId",
+  deleteEmployeeEducationController
+);
+router.get("/:id/experiences", getEmployeeExperiencesController);
+
+router.post("/:id/experiences", createEmployeeExperienceController);
+
+router.get(
+  "/:id/experiences/:experienceId",
+  getEmployeeExperienceController
+);
+
+router.patch(
+  "/:id/experiences/:experienceId",
+  updateEmployeeExperienceController
+);
+
+router.delete(
+  "/:id/experiences/:experienceId",
+  deleteEmployeeExperienceController
 );
 
 export default router;

@@ -1,6 +1,13 @@
 
 import { pool } from "../../../config/database.js";
-
+import type {
+  UpdateEmployeeInput,
+  CreateEmploymentInput,
+  UpdateEmploymentInput,
+  UpdateEmploymentStatusInput,
+  CreateEmployeeAddressInput,
+  UpdateEmployeeAddressInput,
+} from "../../../global/validation/employee.validation.js";
 export interface EmployeeRecord {
   id: string;
   employee_code: string;
@@ -204,3 +211,355 @@ export const findEmployees = async (
 };
 
 
+// Update personal information
+export const updateEmployee = async (
+  id: string,
+  data: UpdateEmployeeInput
+): Promise<EmployeeRecord | null> => {
+  const fields = Object.keys(data) as (keyof UpdateEmployeeInput)[];
+  const values = fields.map((field) => data[field]);
+
+  const setClause = fields
+    .map((field, index) => `${field} = $${index + 1}`)
+    .join(", ");
+
+  const query = `
+    UPDATE employees
+    SET ${setClause},
+        updated_at = NOW()
+    WHERE id = $${values.length + 1}
+    RETURNING
+      id,
+      employee_code,
+      first_name,
+      last_name,
+      personal_email,
+      phone,
+      date_of_birth,
+      gender,
+      blood_group,
+      marital_status,
+      profile_image_url,
+      created_at,
+      updated_at
+  `;
+
+  const result = await pool.query<EmployeeRecord>(query, [
+    ...values,
+    id,
+  ]);
+
+  return result.rows[0] ?? null;
+};
+
+// Get employment history
+export const findEmploymentHistory = async (employeeId: string) => {
+  const query = `
+    SELECT
+      ee.id,
+      ee.employee_id,
+      ee.job_position_id,
+      jp.position_code,
+      jp.department_id,
+      d.name AS department_name,
+      jp.designation_id,
+      ds.name AS designation_name,
+      ee.reporting_manager_id,
+      CASE
+        WHEN manager.id IS NOT NULL
+        THEN CONCAT(manager.first_name, ' ', manager.last_name)
+        ELSE NULL
+      END AS reporting_manager_name,
+      ee.joining_date,
+      ee.employment_type,
+      ee.employment_status,
+      ee.probation_end_date,
+      ee.confirmation_date,
+      ee.resignation_date,
+      ee.termination_date,
+      ee.created_at,
+      ee.updated_at
+    FROM employee_employments ee
+    LEFT JOIN job_positions jp ON jp.id = ee.job_position_id
+    LEFT JOIN departments d ON d.id = jp.department_id
+    LEFT JOIN designations ds ON ds.id = jp.designation_id
+    LEFT JOIN employees manager ON manager.id = ee.reporting_manager_id
+    WHERE ee.employee_id = $1
+    ORDER BY ee.joining_date DESC, ee.created_at DESC
+  `;
+
+  const result = await pool.query(query, [employeeId]);
+
+  return result.rows;
+};
+
+// Create employment record
+export const createEmployment = async (
+  employeeId: string,
+  data: CreateEmploymentInput
+) => {
+  const query = `
+    INSERT INTO employee_employments (
+      employee_id,
+      job_position_id,
+      reporting_manager_id,
+      joining_date,
+      employment_type,
+      employment_status,
+      probation_end_date,
+      confirmation_date
+    )
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    RETURNING *
+  `;
+
+  const result = await pool.query(query, [
+    employeeId,
+    data.job_position_id,
+    data.reporting_manager_id ?? null,
+    data.joining_date,
+    data.employment_type,
+    data.employment_status,
+    data.probation_end_date ?? null,
+    data.confirmation_date ?? null,
+  ]);
+
+  return result.rows[0];
+};
+
+// Update a specific employment record
+export const updateEmployment = async (
+  employeeId: string,
+  employmentId: string,
+  data: UpdateEmploymentInput
+) => {
+  const fields = Object.keys(data) as (keyof UpdateEmploymentInput)[];
+  const values = fields.map((field) => data[field]);
+
+  const setClause = fields
+    .map((field, index) => `${field} = $${index + 1}`)
+    .join(", ");
+
+  const query = `
+    UPDATE employee_employments
+    SET ${setClause},
+        updated_at = NOW()
+    WHERE employee_id = $${values.length + 1}
+      AND id = $${values.length + 2}
+    RETURNING *
+  `;
+
+  const result = await pool.query(query, [
+    ...values,
+    employeeId,
+    employmentId,
+  ]);
+
+  return result.rows[0] ?? null;
+};
+
+// Update current employment status
+export const updateEmployeeEmploymentStatus = async (
+  employeeId: string,
+  data: UpdateEmploymentStatusInput
+) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const employmentQuery = `
+      UPDATE employee_employments
+      SET
+        employment_status = $1,
+        resignation_date = CASE
+          WHEN $1 = 'RESIGNED' THEN CURRENT_DATE
+          WHEN $1 IN ('PROBATION', 'ACTIVE') THEN NULL
+          ELSE resignation_date
+        END,
+        termination_date = CASE
+          WHEN $1 = 'TERMINATED' THEN CURRENT_DATE
+          WHEN $1 IN ('PROBATION', 'ACTIVE') THEN NULL
+          ELSE termination_date
+        END,
+        updated_at = NOW()
+      WHERE id = (
+        SELECT id
+        FROM employee_employments
+        WHERE employee_id = $2
+          AND employment_status IN ('PROBATION', 'ACTIVE')
+        ORDER BY joining_date DESC, created_at DESC
+        LIMIT 1
+        FOR UPDATE
+      )
+      RETURNING *
+    `;
+
+    const employmentResult = await client.query(
+      employmentQuery,
+      [data.employment_status, employeeId]
+    );
+
+    const employment = employmentResult.rows[0];
+
+    if (!employment) {
+      throw new Error("No current employment record found");
+    }
+
+    const accountStatus =
+      data.employment_status === "RESIGNED" ||
+      data.employment_status === "TERMINATED"
+        ? "DISABLED"
+        : "ACTIVE";
+
+    await client.query(
+      `
+        UPDATE users
+        SET
+          account_status = $1,
+          updated_at = NOW()
+        WHERE employee_id = $2
+      `,
+      [accountStatus, employeeId]
+    );
+
+    await client.query("COMMIT");
+
+    return employment;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+// Get all employee addresses
+export const findEmployeeAddresses = async (
+  employeeId: string
+) => {
+  const query = `
+    SELECT
+      id,
+      employee_id,
+      address_type,
+      address_line,
+      city,
+      district,
+      postal_code,
+      country,
+      created_at,
+      updated_at
+    FROM employee_addresses
+    WHERE employee_id = $1
+    ORDER BY address_type ASC
+  `;
+
+  const result = await pool.query(query, [employeeId]);
+
+  return result.rows;
+};
+
+// Get address by ID
+export const findEmployeeAddressById = async (
+  employeeId: string,
+  addressId: string
+) => {
+  const query = `
+    SELECT *
+    FROM employee_addresses
+    WHERE employee_id = $1
+      AND id = $2
+    LIMIT 1
+  `;
+
+  const result = await pool.query(query, [
+    employeeId,
+    addressId,
+  ]);
+
+  return result.rows[0] ?? null;
+};
+
+// Create address
+export const createEmployeeAddress = async (
+  employeeId: string,
+  data: CreateEmployeeAddressInput
+) => {
+  const query = `
+    INSERT INTO employee_addresses (
+      employee_id,
+      address_type,
+      address_line,
+      city,
+      district,
+      postal_code,
+      country
+    )
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
+    RETURNING *
+  `;
+
+  const result = await pool.query(query, [
+    employeeId,
+    data.address_type,
+    data.address_line,
+    data.city ?? null,
+    data.district ?? null,
+    data.postal_code ?? null,
+    data.country,
+  ]);
+
+  return result.rows[0];
+};
+
+// Update address
+export const updateEmployeeAddress = async (
+  employeeId: string,
+  addressId: string,
+  data: UpdateEmployeeAddressInput
+) => {
+  const fields = Object.keys(data) as (keyof UpdateEmployeeAddressInput)[];
+  const values = fields.map((field) => data[field]);
+
+  const setClause = fields
+    .map((field, index) => `${field} = $${index + 1}`)
+    .join(", ");
+
+  const query = `
+    UPDATE employee_addresses
+    SET ${setClause},
+        updated_at = NOW()
+    WHERE employee_id = $${values.length + 1}
+      AND id = $${values.length + 2}
+    RETURNING *
+  `;
+
+  const result = await pool.query(query, [
+    ...values,
+    employeeId,
+    addressId,
+  ]);
+
+  return result.rows[0] ?? null;
+};
+
+// Delete address
+export const deleteEmployeeAddress = async (
+  employeeId: string,
+  addressId: string
+): Promise<boolean> => {
+  const query = `
+    DELETE FROM employee_addresses
+    WHERE employee_id = $1
+      AND id = $2
+    RETURNING id
+  `;
+
+  const result = await pool.query(query, [
+    employeeId,
+    addressId,
+  ]);
+
+  return result.rowCount === 1;
+};

@@ -51,3 +51,98 @@ export const createEmployeeSchema = z.object({
 export type CreateEmployeeInput = z.infer<
   typeof createEmployeeSchema
 >;
+
+// Update employee personal information
+export const updateEmployeeSchema = createEmployeeSchema
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field is required",
+  });
+
+export type UpdateEmployeeInput = z.infer<
+  typeof updateEmployeeSchema
+>;
+
+// Create a new employment record
+export const createEmploymentSchema = z.object({
+  job_position_id: z.string().uuid(),
+  reporting_manager_id: z.string().uuid().nullable().optional(),
+  joining_date: z.string().date(),
+  employment_type: z.enum([
+    "PERMANENT",
+    "CONTRACTUAL",
+    "INTERN",
+    "PART_TIME",
+  ]),
+  employment_status: z
+    .enum(["PROBATION", "ACTIVE"])
+    .default("PROBATION"),
+  probation_end_date: z.string().date().nullable().optional(),
+  confirmation_date: z.string().date().nullable().optional(),
+});
+
+export type CreateEmploymentInput = z.infer<
+  typeof createEmploymentSchema
+>;
+
+// Update employment information
+export const updateEmploymentSchema = z
+  .object({
+    job_position_id: z.string().uuid().optional(),
+    reporting_manager_id: z.string().uuid().nullable().optional(),
+    employment_type: z
+      .enum(["PERMANENT", "CONTRACTUAL", "INTERN", "PART_TIME"])
+      .optional(),
+    probation_end_date: z.string().date().nullable().optional(),
+    confirmation_date: z.string().date().nullable().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field is required",
+  });
+
+export type UpdateEmploymentInput = z.infer<
+  typeof updateEmploymentSchema
+>;
+
+// Update employee employment status
+export const updateEmploymentStatusSchema = z.object({
+  employment_status: z.enum([
+    "PROBATION",
+    "ACTIVE",
+    "RESIGNED",
+    "TERMINATED",
+  ]),
+});
+
+export type UpdateEmploymentStatusInput = z.infer<
+  typeof updateEmploymentStatusSchema
+>;
+
+export const createEmployeeAddressSchema = z.object({
+  address_type: z.enum(["PRESENT", "PERMANENT"]),
+  address_line: z.string().trim().min(1).max(255),
+  city: z.string().trim().max(100).nullable().optional(),
+  district: z.string().trim().max(100).nullable().optional(),
+  postal_code: z.string().trim().max(20).nullable().optional(),
+  country: z.string().trim().min(1).max(100).default("Bangladesh"),
+});
+
+export type CreateEmployeeAddressInput = z.infer<
+  typeof createEmployeeAddressSchema
+>;
+
+export const updateEmployeeAddressSchema = z
+  .object({
+    address_line: z.string().trim().min(1).max(255).optional(),
+    city: z.string().trim().max(100).nullable().optional(),
+    district: z.string().trim().max(100).nullable().optional(),
+    postal_code: z.string().trim().max(20).nullable().optional(),
+    country: z.string().trim().min(1).max(100).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field is required",
+  });
+
+export type UpdateEmployeeAddressInput = z.infer<
+  typeof updateEmployeeAddressSchema
+>;

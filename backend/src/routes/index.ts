@@ -6,6 +6,7 @@ import authRoutes from "../modules/auth/auth.routes.js";
 import jobPositionRoutes from "./job-position.routes.js";
 import userRoutes from "./user.routes.js";
 import roleRoutes from "./role.routes.js";
+import permissionRoutes from "./permission.routes.js";
 
 const router = Router();
 
@@ -23,4 +24,5 @@ router.use("/designations", designationRoutes);
 router.use("/job-positions", jobPositionRoutes);
 router.use("/users", userRoutes);
 router.use("/roles", roleRoutes);
+router.use("/permissions", permissionRoutes);
 export default router;

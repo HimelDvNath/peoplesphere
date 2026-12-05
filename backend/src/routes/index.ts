@@ -4,6 +4,7 @@ import departmentRoutes from "./department.routes.js";
 import designationRoutes from "./designation.routes.js";
 import authRoutes from "../modules/auth/auth.routes.js";
 import jobPositionRoutes from "./job-position.routes.js";
+import userRoutes from "./user.routes.js";
 
 const router = Router();
 
@@ -19,4 +20,5 @@ router.use("/employees", employeeRoutes);
 router.use("/departments", departmentRoutes);
 router.use("/designations", designationRoutes);
 router.use("/job-positions", jobPositionRoutes);
+router.use("/users", userRoutes);
 export default router;

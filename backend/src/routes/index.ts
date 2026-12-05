@@ -10,16 +10,11 @@ import permissionRoutes from "./permission.routes.js";
 import attendanceRoutes from "./attendance.routes.js";
 import leaveRoutes from "./leave.routes.js";
 import payrollRoutes from "./payroll.routes.js";
+import recruitmentRoutes from "./recruitment.routes.js";
+import performanceRoutes from "./performance.routes.js";
 
 const router = Router();
 
-router.get("/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "PeopleSphere API is running",
-    timestamp: new Date().toISOString(),
-  });
-});
 router.use("/auth", authRoutes);
 router.use("/employees", employeeRoutes);
 router.use("/departments", departmentRoutes);
@@ -31,4 +26,7 @@ router.use("/permissions", permissionRoutes);
 router.use("/attendance", attendanceRoutes);
 router.use("/leave", leaveRoutes);
 router.use("/payroll", payrollRoutes);
+router.use("/recruitment", recruitmentRoutes);
+router.use("/performance", performanceRoutes);
+
 export default router;

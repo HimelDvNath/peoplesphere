@@ -12,6 +12,7 @@ import leaveRoutes from "./leave.routes.js";
 import payrollRoutes from "./payroll.routes.js";
 import recruitmentRoutes from "./recruitment.routes.js";
 import performanceRoutes from "./performance.routes.js";
+import holidayRoutes from "./holiday.routes.js";
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use("/leave", leaveRoutes);
 router.use("/payroll", payrollRoutes);
 router.use("/recruitment", recruitmentRoutes);
 router.use("/performance", performanceRoutes);
+router.use("/holidays", holidayRoutes);
 
 export default router;

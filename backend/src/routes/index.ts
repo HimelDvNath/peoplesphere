@@ -18,6 +18,7 @@ import dashboardRoutes from "./dashboard.routes.js";
 import reportRoutes from "./report.routes.js";
 import auditLogRoutes from "./audit-log.routes.js";
 import onboardingOffboardingRoutes from "./onboarding-offboarding.routes.js";
+import companySettingsRoutes from "./company-settings.routes.js";
 
 const router = Router();
 
@@ -40,5 +41,6 @@ router.use("/dashboard", dashboardRoutes);
 router.use("/reports", reportRoutes);
 router.use("/audit-logs", auditLogRoutes);
 router.use("/people-process", onboardingOffboardingRoutes);
+router.use("/company-settings", companySettingsRoutes);
 
 export default router;

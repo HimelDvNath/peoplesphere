@@ -1,6 +1,8 @@
 import { Router } from "express";
 import employeeRoutes from "./employee.routes.js";
 import departmentRoutes from "./department.routes.js";
+import designationRoutes from "./designation.routes.js";
+import authRoutes from "../modules/auth/auth.routes.js";
 
 const router = Router();
 
@@ -11,8 +13,8 @@ router.get("/health", (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
-
+router.use("/auth", authRoutes);
 router.use("/employees", employeeRoutes);
 router.use("/departments", departmentRoutes);
-
+router.use("/designations", designationRoutes);
 export default router;

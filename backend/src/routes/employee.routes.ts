@@ -10,7 +10,7 @@ import {
   createEmployeeEmploymentController,
   updateEmployeeEmploymentController,
   updateEmployeeStatusController,
-   getEmployeeAddressesController,
+  getEmployeeAddressesController,
   createEmployeeAddressController,
   updateEmployeeAddressController,
   deleteEmployeeAddressController,
@@ -31,109 +31,186 @@ import {
   deleteEmployeeExperienceController,
 } from "../modules/employees/controller/employee.controller.js";
 
+import { authenticate } from "../global/middlewares/authenticate.middleware.js";
+import { authorize } from "../global/middlewares/authorize.middleware.js";
+
 const router = Router();
 
-// GET /employees
-router.get("/", getEmployeesController);
+// All employee routes require authentication.
+router.use(authenticate);
 
-// GET /employees/code/:employeeCode
-router.get("/code/:employeeCode", getEmployeeByCodeController);
+// Employee list
+router.get(
+  "/",
+  authorize("employee.read"),
+  getEmployeesController,
+);
 
-// GET /employees/:id
-router.get("/:id", getEmployeeByIdController);
+// Find employee by code
+router.get(
+  "/code/:employeeCode",
+  authorize("employee.read"),
+  getEmployeeByCodeController,
+);
 
-// Employee personal information
-router.patch("/:id", updateEmployeeController);
+// Employee details
+router.get(
+  "/:id",
+  authorize("employee.read"),
+  getEmployeeByIdController,
+);
 
-// Employee status
-router.patch("/:id/status", updateEmployeeStatusController);
+// Update personal information
+router.patch(
+  "/:id",
+  authorize("employee.update"),
+  updateEmployeeController,
+);
+
+// Update employment status
+router.patch(
+  "/:id/status",
+  authorize("employee.update"),
+  updateEmployeeStatusController,
+);
 
 // Employment history
 router.get(
   "/:id/employment-history",
-  getEmployeeEmploymentHistoryController
+  authorize("employee.read"),
+  getEmployeeEmploymentHistoryController,
 );
 
-// Create new employment record
+// Create employment record
 router.post(
   "/:id/employments",
-  createEmployeeEmploymentController
+  authorize("employee.update"),
+  createEmployeeEmploymentController,
 );
 
 // Update employment record
 router.patch(
   "/:id/employments/:employmentId",
-  updateEmployeeEmploymentController
+  authorize("employee.update"),
+  updateEmployeeEmploymentController,
 );
 
 // Employee addresses
-router.get("/:id/addresses", getEmployeeAddressesController);
+router.get(
+  "/:id/addresses",
+  authorize("employee.read"),
+  getEmployeeAddressesController,
+);
 
-router.post("/:id/addresses", createEmployeeAddressController);
+router.post(
+  "/:id/addresses",
+  authorize("employee.update"),
+  createEmployeeAddressController,
+);
 
 router.patch(
   "/:id/addresses/:addressId",
-  updateEmployeeAddressController
+  authorize("employee.update"),
+  updateEmployeeAddressController,
 );
 
 router.delete(
   "/:id/addresses/:addressId",
-  deleteEmployeeAddressController
+  authorize("employee.update"),
+  deleteEmployeeAddressController,
 );
 
-router.get("/:id/documents", getEmployeeDocumentsController);
+// Employee documents
+router.get(
+  "/:id/documents",
+  authorize("employee.read"),
+  getEmployeeDocumentsController,
+);
 
-router.post("/:id/documents", createEmployeeDocumentController);
+router.post(
+  "/:id/documents",
+  authorize("employee.update"),
+  createEmployeeDocumentController,
+);
 
 router.get(
   "/:id/documents/:documentId",
-  getEmployeeDocumentController
+  authorize("employee.read"),
+  getEmployeeDocumentController,
 );
 
 router.patch(
   "/:id/documents/:documentId",
-  updateEmployeeDocumentController
+  authorize("employee.update"),
+  updateEmployeeDocumentController,
 );
 
 router.delete(
   "/:id/documents/:documentId",
-  deleteEmployeeDocumentController
+  authorize("employee.update"),
+  deleteEmployeeDocumentController,
 );
-router.get("/:id/education", getEmployeeEducationsController);
 
-router.post("/:id/education", createEmployeeEducationController);
+// Employee education
+router.get(
+  "/:id/education",
+  authorize("employee.read"),
+  getEmployeeEducationsController,
+);
+
+router.post(
+  "/:id/education",
+  authorize("employee.update"),
+  createEmployeeEducationController,
+);
 
 router.get(
   "/:id/education/:educationId",
-  getEmployeeEducationController
+  authorize("employee.read"),
+  getEmployeeEducationController,
 );
 
 router.patch(
   "/:id/education/:educationId",
-  updateEmployeeEducationController
+  authorize("employee.update"),
+  updateEmployeeEducationController,
 );
 
 router.delete(
   "/:id/education/:educationId",
-  deleteEmployeeEducationController
+  authorize("employee.update"),
+  deleteEmployeeEducationController,
 );
-router.get("/:id/experiences", getEmployeeExperiencesController);
 
-router.post("/:id/experiences", createEmployeeExperienceController);
+// Employee experiences
+router.get(
+  "/:id/experiences",
+  authorize("employee.read"),
+  getEmployeeExperiencesController,
+);
+
+router.post(
+  "/:id/experiences",
+  authorize("employee.update"),
+  createEmployeeExperienceController,
+);
 
 router.get(
   "/:id/experiences/:experienceId",
-  getEmployeeExperienceController
+  authorize("employee.read"),
+  getEmployeeExperienceController,
 );
 
 router.patch(
   "/:id/experiences/:experienceId",
-  updateEmployeeExperienceController
+  authorize("employee.update"),
+  updateEmployeeExperienceController,
 );
 
 router.delete(
   "/:id/experiences/:experienceId",
-  deleteEmployeeExperienceController
+  authorize("employee.update"),
+  deleteEmployeeExperienceController,
 );
 
 export default router;

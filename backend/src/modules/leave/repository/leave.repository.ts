@@ -361,8 +361,8 @@ export const createLeaveApplication = async (
       `SELECT id
        FROM employee_employments
        WHERE employee_id = $1
-         AND status = ANY($2::text[])
-       ORDER BY start_date DESC
+         AND employment_status = ANY($2::text[])
+       ORDER BY joining_date DESC
        LIMIT 1`,
       [employeeId, activeEmploymentStatuses]
     );
@@ -523,7 +523,7 @@ export const findLeaveApplications = async (
          FROM employee_employments ee
          WHERE ee.employee_id = la.employee_id
            AND ee.reporting_manager_id = $${values.length}
-           AND ee.status = ANY(ARRAY['PROBATION', 'ACTIVE']::text[])
+           AND ee.employment_status = ANY(ARRAY['PROBATION', 'ACTIVE']::text[])
        )`
     );
   }
@@ -617,7 +617,7 @@ export const findLeaveApplicationById = async (
         FROM employee_employments ee
         WHERE ee.employee_id = la.employee_id
           AND ee.reporting_manager_id = $${values.length}
-          AND ee.status = ANY(ARRAY['PROBATION', 'ACTIVE']::text[])
+          AND ee.employment_status = ANY(ARRAY['PROBATION', 'ACTIVE']::text[])
       )
     `;
   }
@@ -852,4 +852,94 @@ export const cancelLeaveApplication = async (
   }
 
   throw new Error("ONLY_PENDING_APPLICATION_CAN_BE_CANCELLED");
+};
+
+// Cancel an approved application and reverse its deduction atomically.
+export const cancelApprovedLeaveApplication = async (
+  applicationId: string,
+  performedByUserId: string
+) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const applicationResult = await client.query<{
+      id: string;
+      employee_id: string;
+      leave_type_id: string;
+      start_date: string;
+      total_days: string;
+      status: LeaveApplicationStatus;
+    }>(
+      `SELECT id, employee_id, leave_type_id, start_date, total_days::text, status
+       FROM leave_applications
+       WHERE id = $1
+       FOR UPDATE`,
+      [applicationId]
+    );
+
+    const application = applicationResult.rows[0];
+    if (!application) throw new Error("LEAVE_APPLICATION_NOT_FOUND");
+    if (application.status !== "APPROVED") {
+      throw new Error("ONLY_APPROVED_APPLICATION_CAN_BE_CANCELLED");
+    }
+
+    const year = Number(String(application.start_date).slice(0, 4));
+    const balanceResult = await client.query<{
+      id: string;
+      used_days: string;
+    }>(
+      `SELECT id, used_days::text
+       FROM leave_balances
+       WHERE employee_id = $1 AND leave_type_id = $2 AND leave_year = $3
+       FOR UPDATE`,
+      [application.employee_id, application.leave_type_id, year]
+    );
+
+    const balance = balanceResult.rows[0];
+    if (!balance) throw new Error("LEAVE_BALANCE_NOT_ALLOCATED");
+
+    const days = Number(application.total_days);
+    if (Number(balance.used_days) < days) {
+      throw new Error("LEAVE_BALANCE_REVERSAL_WOULD_BE_NEGATIVE");
+    }
+
+    await client.query(
+      `UPDATE leave_applications
+       SET status = 'CANCELLED', cancelled_by_user_id = $2,
+           cancelled_at = clock_timestamp()
+       WHERE id = $1`,
+      [applicationId, performedByUserId]
+    );
+
+    await client.query(
+      `UPDATE leave_balances
+       SET used_days = used_days - $2
+       WHERE id = $1`,
+      [balance.id, days]
+    );
+
+    await client.query(
+      `INSERT INTO leave_balance_transactions (
+         leave_balance_id, leave_application_id, transaction_type, days,
+         description, performed_by_user_id
+       ) VALUES ($1, $2, 'REVERSAL', $3, $4, $5)`,
+      [
+        balance.id,
+        applicationId,
+        days,
+        "Approved leave cancellation reversal",
+        performedByUserId,
+      ]
+    );
+
+    await client.query("COMMIT");
+    return { ...application, status: "CANCELLED" as const };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };

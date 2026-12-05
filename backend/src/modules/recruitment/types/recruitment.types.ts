@@ -152,3 +152,7 @@ export interface CreateJobOfferInput {
   offer_expiry_date: string;
   employment_type: string;
 }
+
+export interface ConvertAcceptedOfferInput {
+  phone: string;
+}

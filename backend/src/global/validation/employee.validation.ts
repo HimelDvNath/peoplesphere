@@ -79,7 +79,13 @@ export const createEmploymentSchema = z.object({
     .default("PROBATION"),
   probation_end_date: z.string().date().nullable().optional(),
   confirmation_date: z.string().date().nullable().optional(),
-});
+}).refine(
+  (data) => !data.probation_end_date || data.probation_end_date >= data.joining_date,
+  { path: ["probation_end_date"], message: "Probation end date cannot precede joining date" }
+).refine(
+  (data) => !data.confirmation_date || data.confirmation_date >= data.joining_date,
+  { path: ["confirmation_date"], message: "Confirmation date cannot precede joining date" }
+);
 
 export type CreateEmploymentInput = z.infer<
   typeof createEmploymentSchema

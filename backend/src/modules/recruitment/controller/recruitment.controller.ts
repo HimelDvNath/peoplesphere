@@ -8,6 +8,7 @@ import {
   createInterviewSchema,
   submitInterviewFeedbackSchema,
   createJobOfferSchema,
+  convertAcceptedOfferSchema,
   recruitmentListQuerySchema,
 } from "../../../global/validation/recruitment.validation.js";
 import { RecruitmentServiceError } from "../service/recruitment.service.js";
@@ -599,6 +600,34 @@ export const updateJobOfferStatusController: RequestHandler = async (
     res.status(200).json({
       success: true,
       message: "Job offer status updated.",
+      data: result,
+    });
+  } catch (error) {
+    sendError(res, error);
+  }
+};
+
+export const convertAcceptedOfferController: RequestHandler = async (
+  req,
+  res
+) => {
+  const id = getId(req.params.id);
+  const parsed = convertAcceptedOfferSchema.safeParse(req.body);
+
+  if (!id || !parsed.success) {
+    res.status(400).json({
+      success: false,
+      message: "Valid offer ID and phone are required.",
+      ...(parsed.success ? {} : { errors: parsed.error.flatten() }),
+    });
+    return;
+  }
+
+  try {
+    const result = await service.convertAcceptedOfferToEmployee(id, parsed.data);
+    res.status(201).json({
+      success: true,
+      message: "Accepted offer converted to employee successfully.",
       data: result,
     });
   } catch (error) {

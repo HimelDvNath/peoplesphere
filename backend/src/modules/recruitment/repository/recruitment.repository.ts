@@ -8,6 +8,7 @@ import type {
     CreateInterviewInput,
     SubmitInterviewFeedbackInput,
     CreateJobOfferInput,
+    ConvertAcceptedOfferInput,
 } from "../types/recruitment.types.js";
 
 async function withTransaction<T>(
@@ -772,5 +773,82 @@ export async function updateJobOfferStatus(
         }
 
         return result.rows[0];
+    });
+}
+
+export async function convertAcceptedOfferToEmployee(
+    offerId: string,
+    input: ConvertAcceptedOfferInput,
+) {
+    return withTransaction(async (client) => {
+        const offerResult = await client.query(
+            `SELECT jo.id, jo.status, jo.joining_date, jo.employment_type,
+                    ja.id AS application_id, ja.employee_id,
+                    c.first_name, c.last_name, c.email,
+                    jp.id AS job_position_id
+             FROM job_offers jo
+             INNER JOIN job_applications ja ON ja.id = jo.application_id
+             INNER JOIN candidates c ON c.id = ja.candidate_id
+             INNER JOIN job_requisitions jr ON jr.id = ja.requisition_id
+             INNER JOIN job_positions jp ON jp.id = jr.job_position_id
+             WHERE jo.id = $1
+             FOR UPDATE OF jo, ja`,
+            [offerId],
+        );
+
+        const offer = offerResult.rows[0];
+        if (!offer) throw new Error("OFFER_NOT_FOUND");
+        if (offer.status !== "ACCEPTED") throw new Error("OFFER_NOT_ACCEPTED");
+        if (offer.employee_id) return { employee_id: offer.employee_id };
+
+        const employeeResult = await client.query<{ id: string; employee_code: string }>(
+            `INSERT INTO employees (first_name, last_name, personal_email, phone)
+             VALUES ($1, $2, $3, $4)
+             RETURNING id, employee_code`,
+            [offer.first_name, offer.last_name, offer.email, input.phone],
+        );
+        const employee = employeeResult.rows[0];
+        if (!employee) throw new Error("EMPLOYEE_CREATE_FAILED");
+
+        const employmentTypeMap: Record<string, string> = {
+            FULL_TIME: "PERMANENT",
+            PART_TIME: "PART_TIME",
+            CONTRACT: "CONTRACTUAL",
+            INTERNSHIP: "INTERN",
+            TEMPORARY: "CONTRACTUAL",
+        };
+
+        await client.query(
+            `INSERT INTO employee_employments
+               (employee_id, job_position_id, joining_date, employment_type, employment_status)
+             VALUES ($1, $2, $3, $4, 'PROBATION')`,
+            [employee.id, offer.job_position_id, offer.joining_date,
+                employmentTypeMap[offer.employment_type] ?? "CONTRACTUAL"],
+        );
+
+        const userResult = await client.query<{ id: string }>(
+            `INSERT INTO users (employee_id, username, account_status, must_change_password)
+             VALUES ($1, $2, 'PENDING', TRUE)
+             RETURNING id`,
+            [employee.id, employee.employee_code],
+        );
+        if (!userResult.rows[0]) throw new Error("USER_CREATE_FAILED");
+
+        const roleResult = await client.query<{ id: string }>(
+            `SELECT id FROM roles WHERE name = 'EMPLOYEE' LIMIT 1`,
+        );
+        if (!roleResult.rows[0]) throw new Error("EMPLOYEE_ROLE_NOT_FOUND");
+
+        await client.query(
+            `INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2)`,
+            [userResult.rows[0].id, roleResult.rows[0].id],
+        );
+
+        await client.query(
+            `UPDATE job_applications SET employee_id = $2, status = 'HIRED' WHERE id = $1`,
+            [offer.application_id, employee.id],
+        );
+
+        return { employee_id: employee.id, user_id: userResult.rows[0].id };
     });
 }

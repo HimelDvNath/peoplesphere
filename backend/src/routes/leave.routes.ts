@@ -7,6 +7,7 @@ import {
   applyForLeaveController,
   approveLeaveApplicationController,
   cancelLeaveApplicationController,
+  cancelApprovedLeaveApplicationController,
   createLeaveTypeController,
   getActiveLeaveTypesController,
   getLeaveApplicationByIdController,
@@ -143,6 +144,13 @@ router.patch(
   "/applications/:id/cancel",
   authorize("leave.cancel"),
   cancelLeaveApplicationController
+);
+
+router.patch(
+  "/applications/:id/cancel-approved",
+  authorize("leave.review"),
+  requireHrRole,
+  cancelApprovedLeaveApplicationController
 );
 
 

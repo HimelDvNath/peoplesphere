@@ -21,6 +21,7 @@ import {
   applyForLeave,
   approveLeaveApplication,
   cancelLeaveApplication,
+  cancelApprovedLeaveApplication,
   createLeaveType,
   getActiveLeaveTypes,
   getEmployeeLeaveBalances,
@@ -495,6 +496,26 @@ export const cancelLeaveApplicationController: RequestHandler =
       res.status(200).json({
         success: true,
         message: "Leave application cancelled successfully",
+        data,
+      });
+    } catch (error) {
+      sendError(res, error);
+    }
+  };
+
+export const cancelApprovedLeaveApplicationController: RequestHandler =
+  async (req, res) => {
+    try {
+      const id = getParamId(req.params.id);
+      if (!id) {
+        res.status(400).json({ success: false, message: "Valid leave application ID is required" });
+        return;
+      }
+
+      const data = await cancelApprovedLeaveApplication(id, req.auth!.user_id);
+      res.status(200).json({
+        success: true,
+        message: "Approved leave application cancelled successfully",
         data,
       });
     } catch (error) {

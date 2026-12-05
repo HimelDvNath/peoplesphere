@@ -245,6 +245,7 @@ export const updateUserRolesController: RequestHandler = async (
     const user = await changeUserRoles(
       getId(req.params.id),
       parsed.data.role_ids,
+      req.auth?.roles ?? [],
     );
 
     res.status(200).json({

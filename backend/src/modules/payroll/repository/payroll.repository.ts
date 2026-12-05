@@ -216,9 +216,9 @@ export const createSalaryAssignment = async (
       `SELECT id
        FROM employee_employments
        WHERE employee_id = $1
-         AND status IN ('PROBATION', 'ACTIVE')
-         AND start_date <= $2::date
-       ORDER BY start_date DESC
+         AND employment_status IN ('PROBATION', 'ACTIVE')
+         AND joining_date <= $2::date
+       ORDER BY joining_date DESC
        LIMIT 1`,
       [data.employee_id, data.effective_from]
     );
@@ -507,12 +507,8 @@ export const createPayrollRun = async (
            SELECT 1
            FROM employee_employments ee
            WHERE ee.employee_id = e.id
-             AND ee.status IN ('PROBATION', 'ACTIVE')
-             AND ee.start_date <= $2::date
-             AND (
-               ee.end_date IS NULL
-               OR ee.end_date >= $1::date
-             )
+             AND ee.employment_status IN ('PROBATION', 'ACTIVE')
+             AND ee.joining_date <= $2::date
          )
          AND ss.is_active = TRUE
 

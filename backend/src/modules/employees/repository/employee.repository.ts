@@ -364,8 +364,29 @@ export const createEmployment = async (
   employeeId: string,
   data: CreateEmploymentInput
 ) => {
-  const query = `
-    INSERT INTO employee_employments (
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const employee = await client.query(
+      `SELECT id FROM employees WHERE id = $1 FOR UPDATE`,
+      [employeeId]
+    );
+    if (!employee.rows[0]) throw new Error("Employee not found");
+
+    await client.query(
+      `UPDATE employee_employments
+       SET employment_status = 'RESIGNED',
+           resignation_date = COALESCE(resignation_date, CURRENT_DATE),
+           updated_at = NOW()
+       WHERE employee_id = $1
+         AND employment_status IN ('PROBATION', 'ACTIVE')`,
+      [employeeId]
+    );
+
+    const result = await client.query(
+      `INSERT INTO employee_employments (
       employee_id,
       job_position_id,
       reporting_manager_id,
@@ -375,22 +396,35 @@ export const createEmployment = async (
       probation_end_date,
       confirmation_date
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-    RETURNING *
-  `;
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`
+    , [
+      employeeId,
+      data.job_position_id,
+      data.reporting_manager_id ?? null,
+      data.joining_date,
+      data.employment_type,
+      data.employment_status,
+      data.probation_end_date ?? null,
+      data.confirmation_date ?? null,
+    ]);
 
-  const result = await pool.query(query, [
-    employeeId,
-    data.job_position_id,
-    data.reporting_manager_id ?? null,
-    data.joining_date,
-    data.employment_type,
-    data.employment_status,
-    data.probation_end_date ?? null,
-    data.confirmation_date ?? null,
-  ]);
+    await client.query(
+      `UPDATE users
+       SET account_status = 'ACTIVE', updated_at = NOW()
+       WHERE employee_id = $1
+         AND account_status = 'DISABLED'`,
+      [employeeId]
+    );
 
-  return result.rows[0];
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 // Update a specific employment record
@@ -488,6 +522,20 @@ export const updateEmployeeEmploymentStatus = async (
       `,
       [accountStatus, employeeId]
     );
+
+    if (accountStatus === "DISABLED") {
+      await client.query(
+        `
+          UPDATE user_sessions
+          SET revoked_at = NOW()
+          WHERE user_id = (
+            SELECT id FROM users WHERE employee_id = $1
+          )
+            AND revoked_at IS NULL
+        `,
+        [employeeId]
+      );
+    }
 
     await client.query("COMMIT");
 

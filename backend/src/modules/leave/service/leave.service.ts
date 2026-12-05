@@ -3,6 +3,7 @@ import {
   allocateLeaveBalance as allocateLeaveBalanceRepository,
   approveLeaveApplication as approveLeaveApplicationRepository,
   cancelLeaveApplication as cancelLeaveApplicationRepository,
+  cancelApprovedLeaveApplication as cancelApprovedLeaveApplicationRepository,
   createLeaveApplication as createLeaveApplicationRepository,
   createLeaveType as createLeaveTypeRepository,
   findActiveLeaveTypes,
@@ -57,6 +58,8 @@ const throwLeaveError = (error: unknown): never => {
     LEAVE_APPLICATION_NOT_FOUND: 404,
     LEAVE_APPLICATION_NOT_PENDING: 409,
     ONLY_PENDING_APPLICATION_CAN_BE_CANCELLED: 409,
+    ONLY_APPROVED_APPLICATION_CAN_BE_CANCELLED: 409,
+    LEAVE_BALANCE_REVERSAL_WOULD_BE_NEGATIVE: 409,
     BALANCE_ALLOCATION_FAILED: 500,
   };
 
@@ -273,6 +276,17 @@ export const cancelLeaveApplication = async (
       id,
       employeeId
     );
+  } catch (error) {
+    throwLeaveError(error);
+  }
+};
+
+export const cancelApprovedLeaveApplication = async (
+  id: string,
+  performedByUserId: string
+) => {
+  try {
+    return await cancelApprovedLeaveApplicationRepository(id, performedByUserId);
   } catch (error) {
     throwLeaveError(error);
   }

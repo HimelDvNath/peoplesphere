@@ -56,6 +56,12 @@ function mapRepositoryError(error: unknown): never {
           400,
         );
 
+      case "SUPER_ADMIN_ROLE_ASSIGNMENT_FORBIDDEN":
+        throw new UserServiceError(
+          "Only SUPER_ADMIN can assign the SUPER_ADMIN role",
+          403,
+        );
+
       case "USER_CREATE_FAILED":
         throw new UserServiceError("User creation failed", 500);
     }
@@ -194,11 +200,12 @@ export async function resetUserPassword(
 export async function changeUserRoles(
   userId: string,
   roleIds: string[],
+  actorRoles: string[] = [],
 ) {
   await getUserById(userId);
 
   try {
-    const updated = await replaceUserRoles(userId, roleIds);
+    const updated = await replaceUserRoles(userId, roleIds, actorRoles);
 
     if (!updated) {
       throw new UserServiceError("User not found", 404);

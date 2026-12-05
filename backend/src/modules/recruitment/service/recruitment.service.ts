@@ -7,6 +7,7 @@ import type {
   CreateInterviewInput,
   SubmitInterviewFeedbackInput,
   CreateJobOfferInput,
+  ConvertAcceptedOfferInput,
 } from "../types/recruitment.types.js";
 
 export class RecruitmentServiceError extends Error {
@@ -37,6 +38,10 @@ function handleRepositoryError(error: unknown): never {
       OFFER_NOT_FOUND: 404,
       INVALID_APPLICATION_STATUS_TRANSITION: 409,
       INVALID_OFFER_STATUS_TRANSITION: 409,
+      OFFER_NOT_ACCEPTED: 409,
+      EMPLOYEE_CREATE_FAILED: 500,
+      USER_CREATE_FAILED: 500,
+      EMPLOYEE_ROLE_NOT_FOUND: 500,
     };
 
     if (code in statusMap) {
@@ -216,3 +221,8 @@ export const updateJobOfferStatus = (
   status: "SENT" | "ACCEPTED" | "REJECTED" | "WITHDRAWN"
 ) =>
   execute(() => repository.updateJobOfferStatus(id, status));
+
+export const convertAcceptedOfferToEmployee = (
+  id: string,
+  input: ConvertAcceptedOfferInput,
+) => execute(() => repository.convertAcceptedOfferToEmployee(id, input));

@@ -24,6 +24,7 @@ import {
   submitInterviewFeedbackController,
   createJobOfferController,
   updateJobOfferStatusController,
+  convertAcceptedOfferController,
 } from "../modules/recruitment/controller/recruitment.controller.js";
 
 const router = Router();
@@ -202,6 +203,13 @@ router.patch(
   authorize("recruitment.manage_offers"),
   requireHrRole,
   updateJobOfferStatusController
+);
+
+router.post(
+  "/offers/:id/convert",
+  authorize("recruitment.manage_offers"),
+  requireHrRole,
+  convertAcceptedOfferController
 );
 
 export default router;

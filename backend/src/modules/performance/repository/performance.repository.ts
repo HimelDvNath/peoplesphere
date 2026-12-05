@@ -63,7 +63,7 @@ function addScopeCondition(
         FROM employee_employments ee
         WHERE ee.employee_id = ${alias}.employee_id
           AND ee.reporting_manager_id = $${values.length}
-          AND ee.status::text IN ('PROBATION', 'ACTIVE')
+          AND ee.employment_status IN ('PROBATION', 'ACTIVE')
       )
     `);
   }
@@ -221,7 +221,7 @@ export async function updatePerformanceCycleStatus(
         `INSERT INTO performance_reviews (cycle_id, employee_id)
          SELECT $1, ee.employee_id
          FROM employee_employments ee
-         WHERE ee.status::text IN ('PROBATION', 'ACTIVE')
+         WHERE ee.employment_status IN ('PROBATION', 'ACTIVE')
            AND NOT EXISTS (
              SELECT 1
              FROM performance_reviews pr
@@ -462,7 +462,7 @@ export async function updatePerformanceGoal(
         FROM employee_employments ee
         WHERE ee.employee_id = performance_goals.employee_id
           AND ee.reporting_manager_id = $${values.length}
-          AND ee.status::text IN ('PROBATION', 'ACTIVE')
+          AND ee.employment_status IN ('PROBATION', 'ACTIVE')
       )
     `);
   }
@@ -636,7 +636,7 @@ export async function submitManagerAssessment(
          FROM employee_employments ee
          WHERE ee.employee_id = pr.employee_id
            AND ee.reporting_manager_id = $2
-           AND ee.status::text IN ('PROBATION', 'ACTIVE')
+           AND ee.employment_status IN ('PROBATION', 'ACTIVE')
        )
      RETURNING pr.*`,
     [

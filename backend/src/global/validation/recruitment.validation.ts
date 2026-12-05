@@ -121,6 +121,10 @@ export const createJobOfferSchema = z.object({
   }
 );
 
+export const convertAcceptedOfferSchema = z.object({
+  phone: z.string().trim().min(5).max(20),
+}).strict();
+
 export const recruitmentListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -145,3 +149,6 @@ export type SubmitInterviewFeedbackValidatedInput =
 
 export type CreateJobOfferValidatedInput =
   z.infer<typeof createJobOfferSchema>;
+export type ConvertAcceptedOfferInput = z.infer<
+  typeof convertAcceptedOfferSchema
+>;

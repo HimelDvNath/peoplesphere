@@ -382,6 +382,7 @@ export async function resetPassword(
 export async function replaceUserRoles(
   userId: string,
   roleIds: string[],
+  actorRoles: string[] = [],
 ): Promise<boolean> {
   const client = await pool.connect();
 
@@ -409,6 +410,17 @@ export async function replaceUserRoles(
 
     if (roleResult.rowCount !== roleIds.length) {
       throw new Error("INVALID_ROLE_IDS");
+    }
+
+    const superAdminRole = await client.query<{ id: string }>(
+      `SELECT id FROM roles WHERE name = 'SUPER_ADMIN' LIMIT 1`,
+    );
+    if (
+      superAdminRole.rows[0] &&
+      roleIds.includes(superAdminRole.rows[0].id) &&
+      !actorRoles.includes("SUPER_ADMIN")
+    ) {
+      throw new Error("SUPER_ADMIN_ROLE_ASSIGNMENT_FORBIDDEN");
     }
 
     const employeeRoleResult = await client.query<{ id: string }>(

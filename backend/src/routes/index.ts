@@ -13,6 +13,7 @@ import payrollRoutes from "./payroll.routes.js";
 import recruitmentRoutes from "./recruitment.routes.js";
 import performanceRoutes from "./performance.routes.js";
 import holidayRoutes from "./holiday.routes.js";
+import notificationRoutes from "./notification.routes.js";
 
 const router = Router();
 
@@ -30,5 +31,6 @@ router.use("/payroll", payrollRoutes);
 router.use("/recruitment", recruitmentRoutes);
 router.use("/performance", performanceRoutes);
 router.use("/holidays", holidayRoutes);
+router.use("/notifications", notificationRoutes);
 
 export default router;

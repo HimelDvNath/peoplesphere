@@ -16,6 +16,8 @@ import holidayRoutes from "./holiday.routes.js";
 import notificationRoutes from "./notification.routes.js";
 import dashboardRoutes from "./dashboard.routes.js";
 import reportRoutes from "./report.routes.js";
+import auditLogRoutes from "./audit-log.routes.js";
+import onboardingOffboardingRoutes from "./onboarding-offboarding.routes.js";
 
 const router = Router();
 
@@ -36,5 +38,7 @@ router.use("/holidays", holidayRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/reports", reportRoutes);
+router.use("/audit-logs", auditLogRoutes);
+router.use("/people-process", onboardingOffboardingRoutes);
 
 export default router;

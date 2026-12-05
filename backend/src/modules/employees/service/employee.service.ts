@@ -9,7 +9,6 @@ import {
   updateEmployment as updateEmploymentRepository,
   updateEmployeeEmploymentStatus,
   findEmployeeAddresses,
-  findEmployeeAddressById,
   createEmployeeAddress as createAddressRepository,
   updateEmployeeAddress as updateAddressRepository,
   deleteEmployeeAddress as deleteAddressRepository,
@@ -29,6 +28,7 @@ import {
   updateEmployeeExperience as updateExperienceRepository,
   deleteEmployeeExperience as deleteExperienceRepository,
   type EmployeeFilters,
+  canAccessEmployee,
 } from "../repository/employee.repository.js";
 
 import type {
@@ -45,6 +45,7 @@ import type {
   CreateEmployeeExperienceInput,
   UpdateEmployeeExperienceInput,
 } from "../../../global/validation/employee.validation.js";
+import type { EmployeeAccessContext } from "../../../global/authorization/employee-access.js";
 
 export class EmployeeNotFoundError extends Error {
   public readonly statusCode = 404;
@@ -54,9 +55,37 @@ export class EmployeeNotFoundError extends Error {
     this.name = "EmployeeNotFoundError";
   }
 }
+export class EmployeeAccessDeniedError extends Error {
+  public readonly statusCode = 403;
+
+  constructor() {
+    super("You cannot access this employee record");
+    this.name = "EmployeeAccessDeniedError";
+  }
+}
+
+const assertEmployeeAccess = async (
+  employeeId: string,
+  access: EmployeeAccessContext,
+): Promise<void> => {
+  const allowed = await canAccessEmployee(
+    employeeId,
+    access.employeeId,
+    access.scope,
+  );
+
+  if (!allowed) {
+    throw new EmployeeAccessDeniedError();
+  }
+};
 
 // Get employee by UUID
-export const getEmployeeById = async (id: string) => {
+export const getEmployeeById = async (
+  id: string,
+  access: EmployeeAccessContext,
+) => {
+  await assertEmployeeAccess(id, access);
+
   const employee = await findEmployeeById(id);
 
   if (!employee) {
@@ -68,13 +97,16 @@ export const getEmployeeById = async (id: string) => {
 
 // Get employee by employee code
 export const getEmployeeByCode = async (
-  employeeCode: string
+  employeeCode: string,
+  access: EmployeeAccessContext,
 ) => {
   const employee = await findEmployeeByCode(employeeCode);
 
   if (!employee) {
     throw new EmployeeNotFoundError(employeeCode);
   }
+
+  await assertEmployeeAccess(employee.id, access);
 
   return employee;
 };
@@ -83,7 +115,8 @@ export const getEmployeeByCode = async (
 export const getEmployees = async (
   page: number,
   limit: number,
-  filters: EmployeeFilters = {}
+  access: EmployeeAccessContext,
+  filters: EmployeeFilters = {},
 ) => {
   if (!Number.isSafeInteger(page) || page < 1) {
     throw new Error("Page must be a positive integer");
@@ -103,11 +136,11 @@ export const getEmployees = async (
     throw new Error("Invalid pagination offset");
   }
 
-  const result = await findEmployees(
-    limit,
-    offset,
-    filters
-  );
+  const result = await findEmployees(limit, offset, {
+    ...filters,
+    accessScope: access.scope,
+    currentEmployeeId: access.employeeId,
+  });
 
   const totalPages = Math.ceil(result.total / limit);
 
@@ -126,8 +159,11 @@ export const getEmployees = async (
 // Update employee personal information
 export const updateEmployeeById = async (
   id: string,
-  data: UpdateEmployeeInput
+  data: UpdateEmployeeInput,
+  access: EmployeeAccessContext
 ) => {
+  await assertEmployeeAccess(id, access);
+
   const employee = await updateEmployeeRepository(id, data);
 
   if (!employee) {
@@ -139,9 +175,10 @@ export const updateEmployeeById = async (
 
 // Get employee employment history
 export const getEmployeeEmploymentHistory = async (
-  employeeId: string
+  employeeId: string,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
 
   return findEmploymentHistory(employeeId);
 };
@@ -149,9 +186,10 @@ export const getEmployeeEmploymentHistory = async (
 // Create employment record
 export const addEmployeeEmployment = async (
   employeeId: string,
-  data: CreateEmploymentInput
+  data: CreateEmploymentInput,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
 
   return createEmploymentRepository(employeeId, data);
 };
@@ -160,9 +198,10 @@ export const addEmployeeEmployment = async (
 export const updateEmployeeEmployment = async (
   employeeId: string,
   employmentId: string,
-  data: UpdateEmploymentInput
+  data: UpdateEmploymentInput,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
 
   const employment = await updateEmploymentRepository(
     employeeId,
@@ -180,9 +219,10 @@ export const updateEmployeeEmployment = async (
 // Update current employment status
 export const changeEmployeeEmploymentStatus = async (
   employeeId: string,
-  data: UpdateEmploymentStatusInput
+  data: UpdateEmploymentStatusInput,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
 
   const employment = await updateEmployeeEmploymentStatus(
     employeeId,
@@ -207,9 +247,10 @@ export class EmployeeAddressNotFoundError extends Error {
 
 // List addresses
 export const getEmployeeAddresses = async (
-  employeeId: string
+  employeeId: string,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
 
   return findEmployeeAddresses(employeeId);
 };
@@ -217,9 +258,10 @@ export const getEmployeeAddresses = async (
 // Create address
 export const addEmployeeAddress = async (
   employeeId: string,
-  data: CreateEmployeeAddressInput
+  data: CreateEmployeeAddressInput,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
 
   return createAddressRepository(employeeId, data);
 };
@@ -228,8 +270,11 @@ export const addEmployeeAddress = async (
 export const editEmployeeAddress = async (
   employeeId: string,
   addressId: string,
-  data: UpdateEmployeeAddressInput
+  data: UpdateEmployeeAddressInput,
+  access: EmployeeAccessContext
 ) => {
+  await getEmployeeById(employeeId, access);
+
   const address = await updateAddressRepository(
     employeeId,
     addressId,
@@ -246,8 +291,11 @@ export const editEmployeeAddress = async (
 // Delete address
 export const removeEmployeeAddress = async (
   employeeId: string,
-  addressId: string
+  addressId: string,
+  access: EmployeeAccessContext
 ) => {
+  await getEmployeeById(employeeId, access);
+
   const deleted = await deleteAddressRepository(
     employeeId,
     addressId
@@ -268,16 +316,17 @@ export class EmployeeDocumentNotFoundError extends Error {
   }
 }
 
-export const getEmployeeDocuments = async (employeeId: string) => {
-  await getEmployeeById(employeeId);
+export const getEmployeeDocuments = async (employeeId: string, access: EmployeeAccessContext) => {
+  await getEmployeeById(employeeId, access);
   return findEmployeeDocuments(employeeId);
 };
 
 export const getEmployeeDocument = async (
   employeeId: string,
-  documentId: string
+  documentId: string,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
 
   const document = await findEmployeeDocumentById(
     employeeId,
@@ -291,17 +340,21 @@ export const getEmployeeDocument = async (
 
 export const addEmployeeDocument = async (
   employeeId: string,
-  data: CreateEmployeeDocumentInput
+  data: CreateEmployeeDocumentInput,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
   return createDocumentRepository(employeeId, data);
 };
 
 export const editEmployeeDocument = async (
   employeeId: string,
   documentId: string,
-  data: UpdateEmployeeDocumentInput
+  data: UpdateEmployeeDocumentInput,
+  access: EmployeeAccessContext
 ) => {
+  await getEmployeeById(employeeId, access);
+
   const document = await updateDocumentRepository(
     employeeId,
     documentId,
@@ -315,8 +368,11 @@ export const editEmployeeDocument = async (
 
 export const removeEmployeeDocument = async (
   employeeId: string,
-  documentId: string
+  documentId: string,
+  access: EmployeeAccessContext
 ) => {
+  await getEmployeeById(employeeId, access);
+
   const deleted = await deleteDocumentRepository(
     employeeId,
     documentId
@@ -333,16 +389,17 @@ export class EmployeeEducationNotFoundError extends Error {
   }
 }
 
-export const getEmployeeEducations = async (employeeId: string) => {
-  await getEmployeeById(employeeId);
+export const getEmployeeEducations = async (employeeId: string, access: EmployeeAccessContext) => {
+  await getEmployeeById(employeeId, access);
   return findEmployeeEducations(employeeId);
 };
 
 export const getEmployeeEducation = async (
   employeeId: string,
-  educationId: string
+  educationId: string,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
 
   const education = await findEmployeeEducationById(
     employeeId,
@@ -356,17 +413,21 @@ export const getEmployeeEducation = async (
 
 export const addEmployeeEducation = async (
   employeeId: string,
-  data: CreateEmployeeEducationInput
+  data: CreateEmployeeEducationInput,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
   return createEducationRepository(employeeId, data);
 };
 
 export const editEmployeeEducation = async (
   employeeId: string,
   educationId: string,
-  data: UpdateEmployeeEducationInput
+  data: UpdateEmployeeEducationInput,
+  access: EmployeeAccessContext
 ) => {
+  await getEmployeeById(employeeId, access);
+
   const education = await updateEducationRepository(
     employeeId,
     educationId,
@@ -380,8 +441,11 @@ export const editEmployeeEducation = async (
 
 export const removeEmployeeEducation = async (
   employeeId: string,
-  educationId: string
+  educationId: string,
+  access: EmployeeAccessContext
 ) => {
+  await getEmployeeById(employeeId, access);
+
   const deleted = await deleteEducationRepository(
     employeeId,
     educationId
@@ -398,16 +462,17 @@ export class EmployeeExperienceNotFoundError extends Error {
   }
 }
 
-export const getEmployeeExperiences = async (employeeId: string) => {
-  await getEmployeeById(employeeId);
+export const getEmployeeExperiences = async (employeeId: string, access: EmployeeAccessContext) => {
+  await getEmployeeById(employeeId, access);
   return findEmployeeExperiences(employeeId);
 };
 
 export const getEmployeeExperience = async (
   employeeId: string,
-  experienceId: string
+  experienceId: string,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
 
   const experience = await findEmployeeExperienceById(
     employeeId,
@@ -421,17 +486,21 @@ export const getEmployeeExperience = async (
 
 export const addEmployeeExperience = async (
   employeeId: string,
-  data: CreateEmployeeExperienceInput
+  data: CreateEmployeeExperienceInput,
+  access: EmployeeAccessContext
 ) => {
-  await getEmployeeById(employeeId);
+  await getEmployeeById(employeeId, access);
   return createExperienceRepository(employeeId, data);
 };
 
 export const editEmployeeExperience = async (
   employeeId: string,
   experienceId: string,
-  data: UpdateEmployeeExperienceInput
+  data: UpdateEmployeeExperienceInput,
+  access: EmployeeAccessContext
 ) => {
+  await getEmployeeById(employeeId, access);
+
   const experience = await updateExperienceRepository(
     employeeId,
     experienceId,
@@ -445,8 +514,11 @@ export const editEmployeeExperience = async (
 
 export const removeEmployeeExperience = async (
   employeeId: string,
-  experienceId: string
+  experienceId: string,
+  access: EmployeeAccessContext
 ) => {
+  await getEmployeeById(employeeId, access);
+
   const deleted = await deleteExperienceRepository(
   employeeId,
   experienceId

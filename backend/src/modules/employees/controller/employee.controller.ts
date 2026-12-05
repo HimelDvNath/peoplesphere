@@ -1,5 +1,7 @@
 
-import { RequestHandler } from "express";
+import type { RequestHandler } from "express";
+import { getEmployeeAccessContext } from "../../../global/authorization/employee-access.js";
+
 import {
   getEmployeeById,
   getEmployeeByCode,
@@ -70,7 +72,7 @@ export const getEmployeeByIdController: RequestHandler = async (
     return;
   }
 
-  const employee = await getEmployeeById(id);
+  const employee = await getEmployeeById(id, getEmployeeAccessContext(req.auth!));
 
   res.status(200).json({
     success: true,
@@ -97,7 +99,7 @@ export const getEmployeeByCodeController: RequestHandler = async (
     return;
   }
 
-  const employee = await getEmployeeByCode(employeeCode);
+  const employee = await getEmployeeByCode(employeeCode, getEmployeeAccessContext(req.auth!));
 
   res.status(200).json({
     success: true,
@@ -224,7 +226,7 @@ export const getEmployeesController: RequestHandler = async (
     ...(statusParam ? { employmentStatus: statusParam } : {}),
   };
 
-  const result = await getEmployees(page, limit, filters);
+  const result = await getEmployees(page, limit, getEmployeeAccessContext(req.auth!), filters);
 
   res.status(200).json({
     success: true,
@@ -261,7 +263,7 @@ export const updateEmployeeController: RequestHandler = async (
     return;
   }
 
-  const employee = await updateEmployeeById(id, validation.data);
+  const employee = await updateEmployeeById(id, validation.data, getEmployeeAccessContext(req.auth!));
 
   res.status(200).json({
     success: true,
@@ -283,7 +285,7 @@ export const getEmployeeEmploymentHistoryController: RequestHandler =
       return;
     }
 
-    const history = await getEmployeeEmploymentHistory(id);
+    const history = await getEmployeeEmploymentHistory(id, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -321,7 +323,8 @@ export const createEmployeeEmploymentController: RequestHandler =
 
     const employment = await addEmployeeEmployment(
       id,
-      validation.data
+      validation.data,
+      getEmployeeAccessContext(req.auth!)
     );
 
     res.status(201).json({
@@ -367,7 +370,8 @@ export const updateEmployeeEmploymentController: RequestHandler =
     const employment = await updateEmployeeEmployment(
       id,
       employmentId,
-      validation.data
+      validation.data,
+      getEmployeeAccessContext(req.auth!)
     );
 
     res.status(200).json({
@@ -408,7 +412,8 @@ export const updateEmployeeStatusController: RequestHandler =
 
     const employment = await changeEmployeeEmploymentStatus(
       id,
-      validation.data
+      validation.data,
+      getEmployeeAccessContext(req.auth!)
     );
 
     res.status(200).json({
@@ -431,7 +436,7 @@ export const getEmployeeAddressesController: RequestHandler =
       return;
     }
 
-    const addresses = await getEmployeeAddresses(id);
+    const addresses = await getEmployeeAddresses(id, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -471,7 +476,8 @@ export const createEmployeeAddressController: RequestHandler =
 
     const address = await addEmployeeAddress(
       id,
-      validation.data
+      validation.data,
+      getEmployeeAccessContext(req.auth!)
     );
 
     res.status(201).json({
@@ -519,7 +525,8 @@ export const updateEmployeeAddressController: RequestHandler =
     const address = await editEmployeeAddress(
       id,
       addressId,
-      validation.data
+      validation.data,
+      getEmployeeAccessContext(req.auth!)
     );
 
     res.status(200).json({
@@ -548,7 +555,7 @@ export const deleteEmployeeAddressController: RequestHandler =
       return;
     }
 
-    await removeEmployeeAddress(id, addressId);
+    await removeEmployeeAddress(id, addressId, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -564,7 +571,7 @@ export const deleteEmployeeAddressController: RequestHandler =
       return;
     }
 
-    const documents = await getEmployeeDocuments(id);
+    const documents = await getEmployeeDocuments(id, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -589,7 +596,7 @@ export const getEmployeeDocumentController: RequestHandler =
       return;
     }
 
-    const document = await getEmployeeDocument(id, documentId);
+    const document = await getEmployeeDocument(id, documentId, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -618,7 +625,7 @@ export const createEmployeeDocumentController: RequestHandler =
       return;
     }
 
-    const document = await addEmployeeDocument(id, validation.data);
+    const document = await addEmployeeDocument(id, validation.data, getEmployeeAccessContext(req.auth!));
 
     res.status(201).json({
       success: true,
@@ -657,7 +664,8 @@ export const updateEmployeeDocumentController: RequestHandler =
     const document = await editEmployeeDocument(
       id,
       documentId,
-      validation.data
+      validation.data,
+      getEmployeeAccessContext(req.auth!)
     );
 
     res.status(200).json({
@@ -683,7 +691,7 @@ export const deleteEmployeeDocumentController: RequestHandler =
       return;
     }
 
-    await removeEmployeeDocument(id, documentId);
+    await removeEmployeeDocument(id, documentId, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -699,7 +707,7 @@ export const deleteEmployeeDocumentController: RequestHandler =
       return;
     }
 
-    const education = await getEmployeeEducations(id);
+    const education = await getEmployeeEducations(id, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -724,7 +732,7 @@ export const getEmployeeEducationController: RequestHandler =
       return;
     }
 
-    const education = await getEmployeeEducation(id, educationId);
+    const education = await getEmployeeEducation(id, educationId, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -753,7 +761,7 @@ export const createEmployeeEducationController: RequestHandler =
       return;
     }
 
-    const education = await addEmployeeEducation(id, validation.data);
+    const education = await addEmployeeEducation(id, validation.data, getEmployeeAccessContext(req.auth!));
 
     res.status(201).json({
       success: true,
@@ -792,7 +800,8 @@ export const updateEmployeeEducationController: RequestHandler =
     const education = await editEmployeeEducation(
       id,
       educationId,
-      validation.data
+      validation.data,
+      getEmployeeAccessContext(req.auth!)
     );
 
     res.status(200).json({
@@ -818,7 +827,7 @@ export const deleteEmployeeEducationController: RequestHandler =
       return;
     }
 
-    await removeEmployeeEducation(id, educationId);
+    await removeEmployeeEducation(id, educationId, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -834,7 +843,7 @@ export const deleteEmployeeEducationController: RequestHandler =
       return;
     }
 
-    const experiences = await getEmployeeExperiences(id);
+    const experiences = await getEmployeeExperiences(id, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -859,7 +868,7 @@ export const getEmployeeExperienceController: RequestHandler =
       return;
     }
 
-    const experience = await getEmployeeExperience(id, experienceId);
+    const experience = await getEmployeeExperience(id, experienceId, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,
@@ -888,7 +897,7 @@ export const createEmployeeExperienceController: RequestHandler =
       return;
     }
 
-    const experience = await addEmployeeExperience(id, validation.data);
+    const experience = await addEmployeeExperience(id, validation.data, getEmployeeAccessContext(req.auth!));
 
     res.status(201).json({
       success: true,
@@ -927,7 +936,8 @@ export const updateEmployeeExperienceController: RequestHandler =
     const experience = await editEmployeeExperience(
       id,
       experienceId,
-      validation.data
+      validation.data,
+      getEmployeeAccessContext(req.auth!)
     );
 
     res.status(200).json({
@@ -953,7 +963,7 @@ export const deleteEmployeeExperienceController: RequestHandler =
       return;
     }
 
-    await removeEmployeeExperience(id, experienceId);
+    await removeEmployeeExperience(id, experienceId, getEmployeeAccessContext(req.auth!));
 
     res.status(200).json({
       success: true,

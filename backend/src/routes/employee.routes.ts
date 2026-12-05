@@ -33,10 +33,14 @@ import {
 
 import { authenticate } from "../global/middlewares/authenticate.middleware.js";
 import { authorize } from "../global/middlewares/authorize.middleware.js";
+import {
+  requireEmployeeCodeAccess,
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
+} from "../global/middlewares/employee-access.middleware.js";
 
 const router = Router();
 
-// All employee routes require authentication.
 router.use(authenticate);
 
 // Employee list
@@ -50,6 +54,7 @@ router.get(
 router.get(
   "/code/:employeeCode",
   authorize("employee.read"),
+  requireEmployeeCodeAccess,
   getEmployeeByCodeController,
 );
 
@@ -57,6 +62,7 @@ router.get(
 router.get(
   "/:id",
   authorize("employee.read"),
+  requireEmployeeRecordAccess,
   getEmployeeByIdController,
 );
 
@@ -64,6 +70,8 @@ router.get(
 router.patch(
   "/:id",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   updateEmployeeController,
 );
 
@@ -71,6 +79,8 @@ router.patch(
 router.patch(
   "/:id/status",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   updateEmployeeStatusController,
 );
 
@@ -78,6 +88,7 @@ router.patch(
 router.get(
   "/:id/employment-history",
   authorize("employee.read"),
+  requireEmployeeRecordAccess,
   getEmployeeEmploymentHistoryController,
 );
 
@@ -85,6 +96,8 @@ router.get(
 router.post(
   "/:id/employments",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   createEmployeeEmploymentController,
 );
 
@@ -92,6 +105,8 @@ router.post(
 router.patch(
   "/:id/employments/:employmentId",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   updateEmployeeEmploymentController,
 );
 
@@ -99,24 +114,31 @@ router.patch(
 router.get(
   "/:id/addresses",
   authorize("employee.read"),
+  requireEmployeeRecordAccess,
   getEmployeeAddressesController,
 );
 
 router.post(
   "/:id/addresses",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   createEmployeeAddressController,
 );
 
 router.patch(
   "/:id/addresses/:addressId",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   updateEmployeeAddressController,
 );
 
 router.delete(
   "/:id/addresses/:addressId",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   deleteEmployeeAddressController,
 );
 
@@ -124,30 +146,38 @@ router.delete(
 router.get(
   "/:id/documents",
   authorize("employee.read"),
+  requireEmployeeRecordAccess,
   getEmployeeDocumentsController,
 );
 
 router.post(
   "/:id/documents",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   createEmployeeDocumentController,
 );
 
 router.get(
   "/:id/documents/:documentId",
   authorize("employee.read"),
+  requireEmployeeRecordAccess,
   getEmployeeDocumentController,
 );
 
 router.patch(
   "/:id/documents/:documentId",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   updateEmployeeDocumentController,
 );
 
 router.delete(
   "/:id/documents/:documentId",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   deleteEmployeeDocumentController,
 );
 
@@ -155,30 +185,38 @@ router.delete(
 router.get(
   "/:id/education",
   authorize("employee.read"),
+  requireEmployeeRecordAccess,
   getEmployeeEducationsController,
 );
 
 router.post(
   "/:id/education",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   createEmployeeEducationController,
 );
 
 router.get(
   "/:id/education/:educationId",
   authorize("employee.read"),
+  requireEmployeeRecordAccess,
   getEmployeeEducationController,
 );
 
 router.patch(
   "/:id/education/:educationId",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   updateEmployeeEducationController,
 );
 
 router.delete(
   "/:id/education/:educationId",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   deleteEmployeeEducationController,
 );
 
@@ -186,30 +224,38 @@ router.delete(
 router.get(
   "/:id/experiences",
   authorize("employee.read"),
+  requireEmployeeRecordAccess,
   getEmployeeExperiencesController,
 );
 
 router.post(
   "/:id/experiences",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   createEmployeeExperienceController,
 );
 
 router.get(
   "/:id/experiences/:experienceId",
   authorize("employee.read"),
+  requireEmployeeRecordAccess,
   getEmployeeExperienceController,
 );
 
 router.patch(
   "/:id/experiences/:experienceId",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   updateEmployeeExperienceController,
 );
 
 router.delete(
   "/:id/experiences/:experienceId",
   authorize("employee.update"),
+  requireEmployeeRecordAccess,
+  requireEmployeeWriteAccess,
   deleteEmployeeExperienceController,
 );
 

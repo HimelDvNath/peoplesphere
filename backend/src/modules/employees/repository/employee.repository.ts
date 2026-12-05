@@ -95,6 +95,8 @@ export interface EmployeeFilters {
   departmentId?: string;
   designationId?: string;
   employmentStatus?: string;
+  accessScope?: "ALL" | "TEAM" | "SELF";
+  currentEmployeeId?: string;
 }
 
 export interface EmployeeListResult {
@@ -143,6 +145,29 @@ export const findEmployees = async (
     conditions.push(`ee.employment_status = $${values.length}`);
   }
 
+  // Data-level authorization
+if (filters.accessScope === "SELF" && filters.currentEmployeeId) {
+  values.push(filters.currentEmployeeId);
+  conditions.push(`e.id = $${values.length}`);
+}
+
+if (filters.accessScope === "TEAM" && filters.currentEmployeeId) {
+  values.push(filters.currentEmployeeId);
+  const managerIdIndex = values.length;
+
+  conditions.push(`
+    (
+      e.id = $${managerIdIndex}
+      OR EXISTS (
+        SELECT 1
+        FROM employee_employments access_ee
+        WHERE access_ee.employee_id = e.id
+          AND access_ee.reporting_manager_id = $${managerIdIndex}
+          AND access_ee.employment_status IN ('PROBATION', 'ACTIVE')
+      )
+    )
+  `);
+}
   const whereClause =
     conditions.length > 0
       ? `WHERE ${conditions.join(" AND ")}`
@@ -216,7 +241,42 @@ export const findEmployees = async (
   };
 };
 
+export const canAccessEmployee = async (
+  employeeId: string,
+  currentEmployeeId: string,
+  scope: "ALL" | "TEAM" | "SELF",
+): Promise<boolean> => {
+  if (scope === "ALL") {
+    return true;
+  }
 
+  if (scope === "SELF") {
+    return employeeId === currentEmployeeId;
+  }
+
+  const result = await pool.query<{ allowed: boolean }>(
+    `
+      SELECT EXISTS (
+        SELECT 1
+        FROM employees e
+        WHERE e.id = $1
+          AND (
+            e.id = $2
+            OR EXISTS (
+              SELECT 1
+              FROM employee_employments ee
+              WHERE ee.employee_id = e.id
+                AND ee.reporting_manager_id = $2
+                AND ee.employment_status IN ('PROBATION', 'ACTIVE')
+            )
+          )
+      ) AS allowed
+    `,
+    [employeeId, currentEmployeeId],
+  );
+
+  return result.rows[0]?.allowed === true;
+};
 // Update personal information
 export const updateEmployee = async (
   id: string,

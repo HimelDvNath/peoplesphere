@@ -1,4 +1,11 @@
-import StoreProvider from "@/store/provider";
+import type { Metadata } from "next";
+import "./globals.css";
+import Providers from "./providers";
+
+export const metadata: Metadata = {
+  title: "PeopleSphere | HRMS",
+  description: "PeopleSphere Human Resource Management System",
+};
 
 export default function RootLayout({
   children,
@@ -7,8 +14,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
-        <StoreProvider>{children}</StoreProvider>
+      <body className="min-h-screen bg-gray-50 antialiased">
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
